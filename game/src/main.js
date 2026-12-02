@@ -37,6 +37,7 @@ function createWorld(seed = 1) {
     market,
     audio,
     almanacOpen: false,
+    inspectedPlotId: -1,
     time: 0,
   };
 }

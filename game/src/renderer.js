@@ -84,13 +84,25 @@ export function drawBrassWateringCan(ctx, x, y, scale = 1, tiltRad = 0, pouring 
   ctx.fill();
 
   if (pouring) {
-    ctx.strokeStyle = 'rgba(130, 218, 255, 0.9)';
-    ctx.lineWidth = 1.8;
-    for (let i = -1; i <= 1; i++) {
+    // Shimmering mist halo at watering rose
+    ctx.fillStyle = 'rgba(180, 236, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(32, -6, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Multi-stream sparkling water arcs
+    for (let i = -2; i <= 2; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(195, 244, 255, 0.95)' : 'rgba(92, 188, 238, 0.9)';
+      ctx.lineWidth = i === 0 ? 2.2 : 1.6;
       ctx.beginPath();
-      ctx.moveTo(29, -7 + i * 2);
-      ctx.quadraticCurveTo(38, -2 + i * 3, 44, 12 + i * 2);
+      ctx.moveTo(29, -7 + i * 1.5);
+      ctx.quadraticCurveTo(40 + i * 1.2, -1 + i * 2.5, 48 + i * 2.6, 15 + Math.abs(i) * 2);
       ctx.stroke();
+
+      ctx.fillStyle = '#ebfbff';
+      ctx.beginPath();
+      ctx.arc(43 + i * 2, 7 + i * 2.4, 1.4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -423,48 +435,183 @@ export function drawCropIllustration(ctx, cropId, cx, cy, scale = 1, stage = 3, 
 }
 
 export function createRenderer() {
-  function drawBackgroundFloor(ctx, season, weather) {
-    // Warm ivory glasshouse stone floor
+  function drawPottedFern(ctx, x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Ambient drop shadow
+    ctx.fillStyle = 'rgba(34, 26, 18, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(2, 16, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Terracotta pot
+    ctx.fillStyle = '#c57751';
+    ctx.strokeStyle = '#753f24';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(12, 0);
+    ctx.lineTo(9, 15);
+    ctx.lineTo(-9, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#d88b63';
+    roundRectPath(ctx, -14, -4, 28, 6, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Lush fern fronds
+    const fronds = [
+      [-1.1, -12, -8, '#3d7f4b'],
+      [-0.5, -6, -15, '#4c995c'],
+      [0, 0, -17, '#58ad68'],
+      [0.5, 6, -15, '#4c995c'],
+      [1.1, 12, -8, '#3d7f4b'],
+    ];
+    for (const [ang, fx, fy, col] of fronds) {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#244d2d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 4.5, 11, ang, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHangingLantern(ctx, x, y, warmGlow, time) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Iron bracket rod
+    ctx.strokeStyle = PALETTE.ironFrame;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+
+    if (warmGlow > 0) {
+      const flicker = 0.92 + 0.08 * Math.sin(time * 4.5 + x);
+      const grad = ctx.createRadialGradient(0, 8, 2, 0, 8, 52 * warmGlow);
+      grad.addColorStop(0, `rgba(255, 212, 110, ${0.52 * warmGlow * flicker})`);
+      grad.addColorStop(0.5, `rgba(255, 178, 72, ${0.22 * warmGlow * flicker})`);
+      grad.addColorStop(1, 'rgba(255, 178, 72, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 8, 52 * warmGlow, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Brass lantern cap & glass cage
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.lineTo(0, -3);
+    ctx.lineTo(7, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = warmGlow > 0 ? '#ffe082' : '#f4ecd4';
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, -5, 2, 10, 11, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBackgroundFloor(ctx, season, weather, time) {
+    // Warm ivory glasshouse stone base
     ctx.fillStyle = PALETTE.ivoryStone;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    // Subtle stone checkerboard tiles
+    // Textured mosaic limestone & mossy flagstone tiles
     const tile = 48;
-    for (let y = 72; y < LOGICAL_HEIGHT - 80; y += tile) {
-      for (let x = 0; x < LOGICAL_WIDTH; x += tile) {
-        const even = ((Math.floor(x / tile) + Math.floor(y / tile)) & 1) === 0;
-        ctx.fillStyle = even ? PALETTE.ivoryTileLight : '#eae0c6';
-        ctx.fillRect(x, y, tile - 1, tile - 1);
+    const stoneShades = ['#f6eedb', '#efe4ca', '#f3ead3', '#e7dac0'];
+    for (let row = 1; row < 14; row++) {
+      const y = row * tile;
+      for (let col = 0; col < 25; col++) {
+        const x = col * tile;
+        const hash = (row * 31 + col * 17) & 7;
+        ctx.fillStyle = stoneShades[hash & 3];
+        ctx.fillRect(x, y, tile - 1.5, tile - 1.5);
+
+        // Subtle stone bevel highlight & grain
+        ctx.fillStyle = 'rgba(255, 253, 245, 0.35)';
+        ctx.fillRect(x + 1, y + 1, tile - 4, 2);
+
+        if (hash === 2 || hash === 6) {
+          ctx.fillStyle = 'rgba(130, 118, 92, 0.12)';
+          ctx.beginPath();
+          ctx.arc(x + 14 + (hash * 3), y + 22, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Tiny moss tufts along outer tile joints
+        if ((row <= 2 || row >= 11 || col <= 1 || col >= 22) && hash % 3 === 0) {
+          ctx.fillStyle = 'rgba(98, 138, 76, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(x + 2, y + 2, 5, 3, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
-    // Terracotta brick walkways forming the atrium cross
-    ctx.fillStyle = '#cf916c';
+    // Textured terracotta flagstones forming the atrium cross with beveled stone edging
+    ctx.fillStyle = '#b49f7a';
+    roundRectPath(ctx, 74, 320, 952, 68, 10);
+    ctx.fill();
+    roundRectPath(ctx, 496, 122, 78, 476, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#c88660';
     roundRectPath(ctx, 80, 326, 940, 56, 8);
     ctx.fill();
     roundRectPath(ctx, 502, 128, 66, 464, 8);
     ctx.fill();
 
-    // Brick mortar accents along paths
-    ctx.strokeStyle = 'rgba(130, 68, 38, 0.25)';
-    ctx.lineWidth = 1.5;
-    for (let bx = 94; bx < 1005; bx += 36) {
-      ctx.beginPath();
-      ctx.moveTo(bx, 328);
-      ctx.lineTo(bx, 380);
-      ctx.stroke();
+    // Individual flagstone pavers & moss tufts along borders
+    for (let bx = 86; bx < 1005; bx += 34) {
+      const alt = (Math.floor(bx / 34) & 1) === 0;
+      ctx.fillStyle = alt ? '#d3936c' : '#be7c57';
+      roundRectPath(ctx, bx, 329, 30, 23, 3);
+      ctx.fill();
+      ctx.fillStyle = alt ? '#c2815c' : '#cf8d67';
+      roundRectPath(ctx, bx, 355, 30, 23, 3);
+      ctx.fill();
+      if (bx % 68 === 0) {
+        ctx.fillStyle = 'rgba(94, 136, 72, 0.65)';
+        ctx.beginPath();
+        ctx.arc(bx + 2, 325, 3.2, 0, Math.PI * 2);
+        ctx.arc(bx + 18, 383, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    for (let by = 140; by < 580; by += 32) {
-      ctx.beginPath();
-      ctx.moveTo(504, by);
-      ctx.lineTo(566, by);
-      ctx.stroke();
+    for (let by = 134; by < 580; by += 32) {
+      const alt = (Math.floor(by / 32) & 1) === 0;
+      ctx.fillStyle = alt ? '#d3936c' : '#be7c57';
+      roundRectPath(ctx, 506, by, 28, 28, 3);
+      ctx.fill();
+      ctx.fillStyle = alt ? '#c2815c' : '#cf8d67';
+      roundRectPath(ctx, 537, by, 28, 28, 3);
+      ctx.fill();
     }
 
     // Central brass & mossy stone sundial medallion
     const cx = 535;
     const cy = 354;
-    ctx.fillStyle = '#d9ccb0';
+    ctx.fillStyle = 'rgba(34, 28, 20, 0.22)';
+    ctx.beginPath();
+    ctx.arc(cx + 2, cy + 4, 35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ddd0b3';
     ctx.strokeStyle = PALETTE.brassDark;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -489,7 +636,7 @@ export function createRenderer() {
     ctx.arc(cx, cy, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Mossy stone border strip around the glasshouse walls
+    // Wrought-iron glasshouse border & mossy trim
     ctx.strokeStyle = PALETTE.ironFrame;
     ctx.lineWidth = 8;
     ctx.strokeRect(20, 86, LOGICAL_WIDTH - 40, LOGICAL_HEIGHT - 208);
@@ -498,36 +645,85 @@ export function createRenderer() {
     ctx.lineWidth = 3;
     ctx.strokeRect(28, 94, LOGICAL_WIDTH - 56, LOGICAL_HEIGHT - 224);
 
-    // Sunlit season & weather wash
-    ctx.fillStyle = season.sunTint;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    ctx.fillStyle = weather.skyWash;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    // Corner potted conservatory ferns
+    drawPottedFern(ctx, 56, 126, 0.95);
+    drawPottedFern(ctx, 56, 586, 0.95);
+    drawPottedFern(ctx, 1144, 126, 0.95);
+    drawPottedFern(ctx, 1144, 586, 0.95);
+
+    // Distinct 4-season & weather atmosphere wash
+    if (weather.id === 'rain') {
+      // Cozy slate-blue misty perimeter framing warm interior
+      const vig = ctx.createRadialGradient(540, 355, 220, 560, 355, 680);
+      vig.addColorStop(0, 'rgba(210, 232, 246, 0.08)');
+      vig.addColorStop(1, 'rgba(62, 92, 122, 0.34)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 86, LOGICAL_WIDTH, LOGICAL_HEIGHT - 208);
+    } else if (season.id === 'autumn') {
+      ctx.fillStyle = 'rgba(246, 168, 92, 0.16)';
+      ctx.fillRect(0, 86, LOGICAL_WIDTH, LOGICAL_HEIGHT - 208);
+    } else if (season.id === 'summer') {
+      ctx.fillStyle = 'rgba(255, 222, 130, 0.14)';
+      ctx.fillRect(0, 86, LOGICAL_WIDTH, LOGICAL_HEIGHT - 208);
+    } else {
+      ctx.fillStyle = season.sunTint;
+      ctx.fillRect(0, 86, LOGICAL_WIDTH, LOGICAL_HEIGHT - 208);
+    }
+
+    // Hanging brass conservatory lanterns (glowing amber in Autumn & Rainstorm)
+    const lanternGlow = weather.id === 'rain' ? 1.0 : season.id === 'autumn' ? 0.85 : 0.2;
+    for (const lx of [190, 445, 630, 865]) {
+      drawHangingLantern(ctx, lx, 102, lanternGlow, time);
+    }
   }
 
-  function drawSunbeamsAndGlass(ctx, time, weatherId) {
-    // Diagonal conservatory skylight beams
+  function drawSunbeamsAndGlass(ctx, time, seasonId, weatherId) {
     ctx.save();
-    const beamAlpha = weatherId === 'rain' ? 0.05 : 0.13;
-    ctx.fillStyle = `rgba(255, 248, 210, ${beamAlpha})`;
-    for (const bx of [190, 480, 790]) {
+    // Diagonal golden sunbeams sweeping across the beds
+    let beamColor = '255, 248, 210';
+    let beamAlpha = 0.14;
+    if (weatherId === 'rain') {
+      beamColor = '205, 232, 250';
+      beamAlpha = 0.06;
+    } else if (seasonId === 'summer') {
+      beamColor = '255, 236, 165';
+      beamAlpha = 0.21;
+    } else if (seasonId === 'autumn') {
+      beamColor = '255, 206, 145';
+      beamAlpha = 0.16;
+    }
+
+    ctx.fillStyle = `rgba(${beamColor}, ${beamAlpha})`;
+    for (const bx of [175, 455, 735]) {
       const drift = Math.sin(time * 0.4 + bx) * 8;
       ctx.beginPath();
       ctx.moveTo(bx + drift, 86);
-      ctx.lineTo(bx + 120 + drift, 86);
-      ctx.lineTo(bx + 240 + drift, 620);
-      ctx.lineTo(bx + 90 + drift, 620);
+      ctx.lineTo(bx + 126 + drift, 86);
+      ctx.lineTo(bx + 252 + drift, 620);
+      ctx.lineTo(bx + 96 + drift, 620);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Subtle wrought-iron overhead skylight mullions at corners
-    ctx.strokeStyle = 'rgba(41, 64, 53, 0.18)';
-    ctx.lineWidth = 2;
-    for (const rx of [160, 420, 720, 980]) {
+    // Victorian wrought-iron glasshouse arches & corner mullions
+    ctx.strokeStyle = 'rgba(41, 64, 53, 0.24)';
+    ctx.lineWidth = 2.4;
+    for (const rx of [160, 380, 600, 820, 1040]) {
       ctx.beginPath();
       ctx.moveTo(rx, 86);
-      ctx.lineTo(rx - 30, 145);
+      ctx.quadraticCurveTo(rx - 20, 118, rx - 46, 142);
+      ctx.stroke();
+    }
+    // Curved corner glasshouse brackets
+    for (const [cx, cy, sx, sy] of [
+      [24, 90, 1, 1],
+      [LOGICAL_WIDTH - 24, 90, -1, 1],
+      [24, LOGICAL_HEIGHT - 126, 1, -1],
+      [LOGICAL_WIDTH - 24, LOGICAL_HEIGHT - 126, -1, -1],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + sy * 44);
+      ctx.quadraticCurveTo(cx + sx * 12, cy + sy * 12, cx + sx * 44, cy);
       ctx.stroke();
     }
     ctx.restore();
@@ -793,8 +989,20 @@ export function createRenderer() {
           }
         }
 
-        // Crop visual
+        // Crop visual with organic soil mound & leaf contact shadow
         if (plot.crop) {
+          if (plot.crop.stage >= 1) {
+            ctx.fillStyle = isWet ? 'rgba(38, 22, 12, 0.42)' : 'rgba(92, 66, 40, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(plot.cx, plot.cy + 14, 18 + plot.crop.stage * 3, 7 + plot.crop.stage * 1.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = isWet ? '#472c1a' : '#8d6c49';
+            ctx.beginPath();
+            ctx.ellipse(plot.cx, plot.cy + 13, 14 + plot.crop.stage * 2, 5.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           drawCropIllustration(
             ctx,
             plot.crop.cropId,
@@ -805,13 +1013,21 @@ export function createRenderer() {
             time,
           );
 
-          // Tiny moisture / ripe indicator dot in corner
+          // Tiny moisture / ripe indicator dot & golden ripening sparkles
           if (plot.crop.stage === 3) {
             const glint = 0.7 + 0.3 * Math.sin(time * 5 + plot.id);
             ctx.fillStyle = `rgba(255, 225, 105, ${glint})`;
             ctx.beginPath();
             ctx.arc(plot.x + plot.w - 9, plot.y + 9, 4.2, 0, Math.PI * 2);
             ctx.fill();
+
+            // Subtle warm ripening sparkles around foliage
+            ctx.fillStyle = `rgba(255, 240, 155, ${0.5 + 0.4 * Math.sin(time * 4 + plot.id)})`;
+            for (const [sx, sy] of [[-18, -14], [17, -10]]) {
+              ctx.beginPath();
+              ctx.arc(plot.cx + sx, plot.cy + sy, 2.0, 0, Math.PI * 2);
+              ctx.fill();
+            }
           } else if (plot.moisture < 35) {
             ctx.fillStyle = '#ffd166';
             ctx.font = 'bold 11px Georgia, serif';
@@ -820,13 +1036,20 @@ export function createRenderer() {
           }
         }
 
-        // Splash ripple when freshly watered
+        // Concentric splash ripples when freshly watered
         if (plot.waterSplash > 0) {
-          const r = (1 - plot.waterSplash) * 28 + 8;
-          ctx.strokeStyle = `rgba(130, 220, 255, ${plot.waterSplash * 0.9})`;
+          const r1 = (1 - plot.waterSplash) * 28 + 8;
+          const r2 = (1 - plot.waterSplash) * 18 + 4;
+          ctx.strokeStyle = `rgba(155, 232, 255, ${plot.waterSplash * 0.92})`;
           ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.ellipse(plot.cx, plot.cy, r, r * 0.65, 0, 0, Math.PI * 2);
+          ctx.ellipse(plot.cx, plot.cy + 2, r1, r1 * 0.62, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(225, 248, 255, ${plot.waterSplash * 0.75})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(plot.cx, plot.cy + 2, r2, r2 * 0.62, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -926,19 +1149,30 @@ export function createRenderer() {
       ctx.save();
       ctx.translate(handX, handY);
       ctx.scale(g.facing, 1);
-      ctx.strokeStyle = '#cfd8dc';
-      ctx.lineWidth = 2.6;
+      const snipOpen = g.snipAnim > 0 ? 0.32 : 0.14;
+      ctx.strokeStyle = '#eceff1';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-4, 0);
-      ctx.lineTo(14, -6);
+      ctx.lineTo(17, -7 - snipOpen * 12);
       ctx.moveTo(-4, 0);
-      ctx.lineTo(14, 5);
+      ctx.lineTo(17, 6 + snipOpen * 10);
       ctx.stroke();
-      ctx.fillStyle = PALETTE.brass;
+      ctx.fillStyle = PALETTE.brassBright;
+      ctx.strokeStyle = PALETTE.brassDark;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(-4, -2, 3.5, 0, Math.PI * 2);
-      ctx.arc(-4, 3, 3.5, 0, Math.PI * 2);
+      ctx.arc(-5, -3, 4, 0, Math.PI * 2);
+      ctx.arc(-5, 3.5, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      if (g.snipAnim > 0) {
+        ctx.fillStyle = '#fff59d';
+        ctx.beginPath();
+        ctx.arc(17, -1, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     } else {
       // Brass Watering Can in hand (always visible with Watering Can or Seed mode)
@@ -953,7 +1187,19 @@ export function createRenderer() {
     ctx.restore();
   }
 
-  function drawPollinatorsAndVfx(ctx, pollinatorsState, weatherId) {
+  function drawPollinatorsAndVfx(ctx, pollinatorsState, seasonId, weatherId) {
+    // Wet walkway puddle ripples during Rainstorm
+    if (weatherId === 'rain') {
+      for (const rp of pollinatorsState.puddleRipples) {
+        const r = 4 + rp.phase * 14;
+        ctx.strokeStyle = `rgba(190, 232, 255, ${(1 - rp.phase) * 0.55})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, r, r * 0.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
     // Bees
     for (const b of pollinatorsState.bees) {
       ctx.save();
@@ -995,15 +1241,38 @@ export function createRenderer() {
       ctx.restore();
     }
 
-    // Ambient motes (blossoms / golden pollen / autumn leaves)
+    // Seasonal motes: Spring cherry petals, Summer golden pollen, Autumn amber/crimson leaves, Rain mist
     for (const m of pollinatorsState.ambientMotes) {
-      ctx.fillStyle =
-        weatherId === 'rain'
-          ? 'rgba(180, 224, 250, 0.42)'
-          : 'rgba(255, 232, 168, 0.55)';
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.size * 0.55, 0, Math.PI * 2);
-      ctx.fill();
+      if (weatherId === 'rain') {
+        ctx.fillStyle = 'rgba(180, 224, 250, 0.45)';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (seasonId === 'spring') {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        ctx.fillStyle = m.variant === 0 ? 'rgba(255, 206, 218, 0.85)' : 'rgba(255, 240, 244, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.size * 0.95, m.size * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (seasonId === 'autumn') {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        const leafColors = ['rgba(232, 122, 36, 0.86)', 'rgba(201, 65, 43, 0.86)', 'rgba(234, 178, 52, 0.86)'];
+        ctx.fillStyle = leafColors[m.variant];
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.size * 1.15, m.size * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(255, 226, 118, 0.72)';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Glasshouse rain streaks during Rainstorm
@@ -1054,8 +1323,8 @@ export function createRenderer() {
     const season = world.calendar.getSeason();
     const weather = world.calendar.getWeather();
 
-    drawBackgroundFloor(ctx, season, weather);
-    drawSunbeamsAndGlass(ctx, world.time, weather.id);
+    drawBackgroundFloor(ctx, season, weather, world.time);
+    drawSunbeamsAndGlass(ctx, world.time, season.id, weather.id);
     drawStations(
       ctx,
       world.garden.stations,
@@ -1065,7 +1334,7 @@ export function createRenderer() {
     );
     drawRaisedBeds(ctx, world.soil, world.gardener.state.hoveredPlotId, world.time);
     drawGardener(ctx, world.gardener.state, world.time);
-    drawPollinatorsAndVfx(ctx, world.pollinators.state, weather.id);
+    drawPollinatorsAndVfx(ctx, world.pollinators.state, season.id, weather.id);
 
     // Brief morning dawn chime fade
     if (world.calendar.state.dawnFlash > 0) {

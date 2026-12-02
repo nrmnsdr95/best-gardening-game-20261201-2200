@@ -34,39 +34,50 @@ export function createPollinators(rng) {
     });
   }
 
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 32; i++) {
     ambientMotes.push({
-      x: rng.range(80, 1120),
-      y: rng.range(100, 600),
-      size: rng.range(2.2, 5.5),
+      x: rng.range(70, 1130),
+      y: rng.range(96, 604),
+      size: rng.range(2.6, 5.8),
       phase: rng.range(0, Math.PI * 2),
-      speed: rng.range(12, 32),
-      drift: rng.range(-14, 18),
+      speed: rng.range(14, 34),
+      drift: rng.range(-16, 20),
+      variant: i % 3,
+      rot: rng.range(0, Math.PI * 2),
     });
   }
 
   const raindrops = [];
-  for (let i = 0; i < 75; i++) {
+  for (let i = 0; i < 95; i++) {
     raindrops.push({
       x: rng.range(20, 1180),
       y: rng.range(80, 620),
-      len: rng.range(14, 26),
-      speed: rng.range(420, 620),
+      len: rng.range(16, 30),
+      speed: rng.range(440, 640),
     });
   }
 
-  function spawnWaterArc(fromX, fromY, toX, toY, count = 14) {
+  const puddleRipples = [];
+  for (let i = 0; i < 10; i++) {
+    puddleRipples.push({
+      x: rng.range(110, 860),
+      y: rng.range(120, 590),
+      phase: rng.range(0, 1),
+    });
+  }
+
+  function spawnWaterArc(fromX, fromY, toX, toY, count = 22) {
     for (let i = 0; i < count; i++) {
       const t = i / count;
       droplets.push({
-        x: fromX + (toX - fromX) * t * 0.25 + rng.range(-4, 4),
-        y: fromY + (toY - fromY) * t * 0.25 + rng.range(-4, 4),
-        vx: (toX - fromX) * (1.2 + t * 0.6) + rng.range(-16, 16),
-        vy: (toY - fromY) * (1.1 + t * 0.4) - rng.range(25, 65),
-        life: rng.range(0.32, 0.62),
-        maxLife: 0.62,
-        color: i % 3 === 0 ? '#d8f4ff' : '#57b8ea',
-        size: rng.range(2.4, 4.4),
+        x: fromX + (toX - fromX) * t * 0.35 + rng.range(-5, 5),
+        y: fromY + (toY - fromY) * t * 0.35 + rng.range(-5, 5),
+        vx: (toX - fromX) * (1.15 + t * 0.55) + rng.range(-18, 18),
+        vy: (toY - fromY) * (1.05 + t * 0.35) - rng.range(22, 62),
+        life: rng.range(0.35, 0.68),
+        maxLife: 0.68,
+        color: i % 3 === 0 ? '#effaff' : i % 2 === 0 ? '#7fd6ff' : '#43a8dc',
+        size: rng.range(2.6, 4.8),
       });
     }
   }
@@ -126,6 +137,7 @@ export function createPollinators(rng) {
 
     for (const m of ambientMotes) {
       m.phase += dt * 1.8;
+      m.rot += dt * 1.4;
       m.y += m.speed * dt;
       m.x += (m.drift + Math.sin(m.phase) * 14) * dt;
       if (m.y > 605) {
@@ -138,12 +150,15 @@ export function createPollinators(rng) {
 
     if (weatherId === 'rain') {
       for (const r of raindrops) {
-        r.x -= r.speed * 0.18 * dt;
+        r.x -= r.speed * 0.22 * dt;
         r.y += r.speed * dt;
         if (r.y > 620 || r.x < 10) {
           r.y = rng.range(70, 140);
           r.x = rng.range(40, 1190);
         }
+      }
+      for (const rp of puddleRipples) {
+        rp.phase = (rp.phase + dt * 0.9) % 1;
       }
     }
 
@@ -168,7 +183,7 @@ export function createPollinators(rng) {
   }
 
   return {
-    state: { bees, butterflies, ambientMotes, raindrops, droplets, popups },
+    state: { bees, butterflies, ambientMotes, raindrops, puddleRipples, droplets, popups },
     spawnWaterArc,
     spawnSparkles,
     addPopup,

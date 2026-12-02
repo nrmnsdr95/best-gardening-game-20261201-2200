@@ -94,16 +94,17 @@ export function applyShotIfRequested(world, shotName) {
     gardener.state.activeTool = 'watering_can';
     gardener.state.water = 15;
     gardener.startPour(466, 282, 0.8);
-    pollinators.spawnWaterArc(498, 284, 466, 282, 16);
+    pollinators.spawnWaterArc(498, 284, 466, 282, 24);
     pollinators.addPopup(406, 134, '+45 Moist • Companion!', '#d8f9ff');
   } else if (shotName === 'watering-summer') {
     calendar.setExactDate('summer', 3, 'sunlit', 'breeze');
     world.almanacOpen = false;
+    world.inspectedPlotId = 6;
     market.state.upgrades.copper_spout = true;
     gardener.state.maxWater = 28;
     gardener.state.water = 22;
 
-    // Summer beds: visibly grown Amber Squash, Starlight Saffron & Moonleaf Tea
+    // Summer beds: clear growth progression from Spring sprouts/buds -> Summer blooming crops
     setCropStageDirect(soil.getPlot(0), 'squash', 2, 82);
     setCropStageDirect(soil.getPlot(1), 'saffron', 3, 80);
     setCropStageDirect(soil.getPlot(2), 'squash', 3, 84);
@@ -144,7 +145,7 @@ export function applyShotIfRequested(world, shotName) {
     gardener.setPosition(538, 286, 1);
     gardener.state.activeTool = 'watering_can';
     gardener.startPour(622, 282, 0.8);
-    pollinators.spawnWaterArc(574, 284, 622, 282, 16);
+    pollinators.spawnWaterArc(574, 284, 622, 282, 24);
     pollinators.addPopup(692, 134, '+65 Moist • 2× Companion!', '#fff3b0');
   } else if (shotName === 'autumn-harvest') {
     calendar.setExactDate('autumn', 9, 'breeze', 'rain');
@@ -154,7 +155,7 @@ export function applyShotIfRequested(world, shotName) {
     gardener.state.maxWater = 28;
     gardener.state.water = 19;
 
-    // Lush ripe Autumn harvest beds
+    // Lush ripe Autumn harvest beds (visibly evolved from Summer buds into abundant produce)
     setCropStageDirect(soil.getPlot(0), 'squash', 3, 80);
     setCropStageDirect(soil.getPlot(1), 'figberry', 3, 82);
     setCropStageDirect(soil.getPlot(2), 'squash', 3, 84);
@@ -171,7 +172,7 @@ export function applyShotIfRequested(world, shotName) {
 
     setCropStageDirect(soil.getPlot(12), 'squash', 3, 82);
     setCropStageDirect(soil.getPlot(13), 'saffron', 3, 80);
-    setCropStageDirect(soil.getPlot(14), 'figberry', 3, 84);
+    setCropStageDirect(soil.getPlot(14), 'squash', 3, 84);
     setCropStageDirect(soil.getPlot(15), 'turnip', 3, 78);
     setCropStageDirect(soil.getPlot(16), 'tea', 2, 74);
 
@@ -193,10 +194,11 @@ export function applyShotIfRequested(world, shotName) {
       frostmint: { count: 0, bestStars: 1 },
     };
 
-    gardener.setPosition(538, 424, -1);
-    gardener.state.activeTool = 'watering_can';
-    pollinators.spawnSparkles(466, 424, '#ffd166', 14);
-    pollinators.addPopup(392, 354, '+2 Amber Squash • +35% Market!', '#ffe082');
+    gardener.setPosition(536, 424, -1);
+    gardener.state.activeTool = 'shears';
+    gardener.state.snipAnim = 0.65;
+    pollinators.spawnSparkles(474, 428, '#ffd166', 18);
+    pollinators.addPopup(388, 354, '+2 Amber Squash • +35% Market!', '#ffe082');
   } else if (shotName === 'almanac-rain') {
     calendar.setExactDate('autumn', 11, 'rain', 'sunlit');
     world.almanacOpen = true;

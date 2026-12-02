@@ -26,12 +26,12 @@ export function createHud() {
     return null;
   }
 
-  function drawPanelCard(ctx, x, y, w, h, radius = 12) {
-    ctx.fillStyle = 'rgba(28, 36, 28, 0.2)';
+  function drawPanelCard(ctx, x, y, w, h, radius = 12, opaque = false) {
+    ctx.fillStyle = opaque ? 'rgba(20, 28, 22, 0.28)' : 'rgba(28, 36, 28, 0.2)';
     roundRectPath(ctx, x + 2, y + 4, w, h, radius);
     ctx.fill();
 
-    ctx.fillStyle = PALETTE.hudCream;
+    ctx.fillStyle = opaque ? '#fbf5e6' : PALETTE.hudCream;
     ctx.strokeStyle = PALETTE.hudBorder;
     ctx.lineWidth = 2;
     roundRectPath(ctx, x, y, w, h, radius);
@@ -42,42 +42,44 @@ export function createHud() {
   function drawTopLeftStatus(ctx, world) {
     const x = 16;
     const y = 12;
-    const w = 446;
+    const w = 478;
     const h = 76;
     drawPanelCard(ctx, x, y, w, h, 12);
 
     // Solbloom emblem & Florins
     ctx.fillStyle = PALETTE.emerald;
-    ctx.font = 'bold 20px Georgia, serif';
+    ctx.font = 'bold 19px Georgia, serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SOLBLOOM', x + 16, y + 23);
+    ctx.fillText('SOLBLOOM', x + 14, y + 23);
 
-    // Florins pill
+    // Florins pill (generous clearance from SOLBLOOM & generous internal padding)
     ctx.fillStyle = '#fdf1cb';
     ctx.strokeStyle = '#c8922c';
     ctx.lineWidth = 1.5;
-    roundRectPath(ctx, x + 144, y + 10, 96, 26, 8);
+    roundRectPath(ctx, x + 142, y + 10, 118, 26, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#734a08';
     ctx.font = 'bold 14px Georgia, serif';
-    ctx.fillText(`${world.market.state.florins}g Florins`, x + 152, y + 23);
+    ctx.textAlign = 'center';
+    ctx.fillText(`${world.market.state.florins}g Florins`, x + 201, y + 23.5);
 
     // Commission tracker pill
     const comm = world.market.state.commission;
     const commCrop = CROP_BY_ID[comm.cropId];
     ctx.fillStyle = '#eaf3e4';
     ctx.strokeStyle = '#65915b';
-    roundRectPath(ctx, x + 248, y + 10, 184, 26, 8);
+    roundRectPath(ctx, x + 266, y + 10, 198, 26, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#254a29';
     ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'left';
     ctx.fillText(
       `Order: ${comm.delivered}/${comm.required} ${commCrop.shortName} (+${comm.reward}g)`,
-      x + 256,
-      y + 23,
+      x + 276,
+      y + 23.5,
     );
 
     // Watering Can Gauge + Active Tool
@@ -86,11 +88,12 @@ export function createHud() {
 
     ctx.fillStyle = PALETTE.inkDark;
     ctx.font = 'bold 13px Georgia, serif';
+    ctx.textAlign = 'left';
     ctx.fillText(`Water ${g.water}/${g.maxWater}`, x + 58, y + 55);
 
-    const barX = x + 146;
+    const barX = x + 148;
     const barY = y + 48;
-    const barW = 132;
+    const barW = 148;
     const barH = 14;
     ctx.fillStyle = '#d7cdb5';
     roundRectPath(ctx, barX, barY, barW, barH, 7);
@@ -111,23 +114,23 @@ export function createHud() {
     const shearsActive = g.activeTool === 'shears';
     ctx.fillStyle = canActive ? PALETTE.emerald : '#e9dfc7';
     ctx.strokeStyle = canActive ? '#1b472c' : '#a79573';
-    roundRectPath(ctx, x + 290, y + 42, 68, 25, 7);
+    roundRectPath(ctx, x + 308, y + 42, 70, 25, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = canActive ? '#ffffff' : PALETTE.inkDark;
     ctx.font = 'bold 12px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('[1] Can', x + 324, y + 54.5);
-    registerRegion('tool_can', x + 290, y + 42, 68, 25);
+    ctx.fillText('[1] Can', x + 343, y + 54.5);
+    registerRegion('tool_can', x + 308, y + 42, 70, 25);
 
     ctx.fillStyle = shearsActive ? PALETTE.emerald : '#e9dfc7';
     ctx.strokeStyle = shearsActive ? '#1b472c' : '#a79573';
-    roundRectPath(ctx, x + 364, y + 42, 68, 25, 7);
+    roundRectPath(ctx, x + 384, y + 42, 74, 25, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = shearsActive ? '#ffffff' : PALETTE.inkDark;
-    ctx.fillText('[E] Snip', x + 398, y + 54.5);
-    registerRegion('tool_shears', x + 364, y + 42, 68, 25);
+    ctx.fillText('[E] Snip', x + 421, y + 54.5);
+    registerRegion('tool_shears', x + 384, y + 42, 74, 25);
   }
 
   function drawTopRightCalendar(ctx, world) {
@@ -364,7 +367,11 @@ export function createHud() {
     const y = 98;
     const w = 306;
     const h = 516;
-    drawPanelCard(ctx, x, y, w, h, 14);
+    // Soft multi-layered shadow & completely opaque parchment card
+    ctx.fillStyle = 'rgba(18, 26, 20, 0.24)';
+    roundRectPath(ctx, x + 4, y + 6, w, h, 14);
+    ctx.fill();
+    drawPanelCard(ctx, x, y, w, h, 14, true);
 
     ctx.fillStyle = PALETTE.emerald;
     ctx.font = 'bold 16px Georgia, serif';
@@ -448,10 +455,46 @@ export function createHud() {
     }
   }
 
+  function drawPlotInspector(ctx, world) {
+    const plotId =
+      world.inspectedPlotId >= 0 ? world.inspectedPlotId : world.gardener.state.hoveredPlotId;
+    if (plotId < 0) return;
+    const plot = world.soil.getPlot(plotId);
+    if (!plot || !plot.crop) return;
+
+    const def = CROP_BY_ID[plot.crop.cropId];
+    const stageNum = plot.crop.stage + 1;
+    const stageLabel = def.stageLabels[plot.crop.stage] || 'Growing';
+    const moist = Math.round(plot.moisture);
+    const compText = plot.companionMatches > 0 ? 'Companion +25%' : 'Solo Plot';
+
+    const x = 238;
+    const y = 104;
+    const w = 316;
+    const h = 44;
+    drawPanelCard(ctx, x, y, w, h, 10, true);
+
+    drawCropIllustration(ctx, def.id, x + 22, y + 24, 0.56, plot.crop.stage, world.time);
+
+    ctx.fillStyle = PALETTE.inkDark;
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${def.name} • Stage ${stageNum}/4 (${stageLabel})`, x + 44, y + 14.5);
+
+    ctx.fillStyle = moist >= 40 ? '#2b6a41' : '#a84737';
+    ctx.font = 'bold 11px Georgia, serif';
+    ctx.fillText(`Moist ${moist}%`, x + 44, y + 31);
+
+    ctx.fillStyle = plot.companionMatches > 0 ? '#2b6a41' : PALETTE.inkMuted;
+    ctx.fillText(`• ${compText}`, x + 114, y + 31);
+  }
+
   function renderHud(ctx, world) {
     clickRegions.length = 0;
     drawTopLeftStatus(ctx, world);
     drawTopRightCalendar(ctx, world);
+    drawPlotInspector(ctx, world);
     drawBottomInventory(ctx, world);
     drawAlmanacDrawer(ctx, world);
   }
